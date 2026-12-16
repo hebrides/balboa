@@ -144,7 +144,7 @@
     <main>
     </main>
 
-    <audio id="fanfare" preload="auto" autoplay="false" >
+    <audio id="fanfare" preload="auto">
         <source src="media/conti-motif.ogg" type="audio/ogg">
         <source src="media/conti-motif.mp3" type="audio/mpeg">
       Your browser does not support the audio tag.
@@ -152,36 +152,50 @@
 
     <script>
 
+        const main = document.querySelector('main');
+
         window.onload = (event) => {
             const nameFromURL = getNameFromURL();
             if (nameFromURL) {
-                document.querySelector('main').innerHTML = `
-                <form class="fade-in" onsubmit="balboa('${nameFromURL}');setTimeout(crawl,300);playSound();setTimeout(shareWithFriend,12000)">
-                <button type="submit" class="wiggle">Let's go, ${nameFromURL}!</button>            
-                </form>`;
-                history.pushState("",document.title,window.location.pathname);       
+                render(`
+                <form class="fade-in">
+                <button type="submit" class="wiggle"></button>
+                </form>`, () => letsGo(nameFromURL));
+                main.querySelector('button').textContent = `Let's go, ${nameFromURL}!`;
+                history.pushState("",document.title,window.location.pathname);
             } else {
                 resetForm();
             }
         }
 
-        function balboa(nameFromURL){                        
-            if (!nameFromURL) {            
-                const balboa = document.querySelector('input');
-                // Assign default value to dom element to fix Safari bug
-                balboa.value = balboa.value || 'BALBOA';
-                document.querySelector('main').innerHTML = `
-                <h1 style="visibility: hidden;">${balboa.value}</h1>`;
-            } else {
-                document.querySelector('main').innerHTML = `
-                <h1 style="visibility: hidden;">${nameFromURL}</h1>`;
+        // Swap in new markup; its form's submit runs onSubmit instead of reloading the page
+        function render(html, onSubmit) {
+            main.innerHTML = html;
+            const form = main.querySelector('form');
+            if (form && onSubmit) {
+                form.addEventListener('submit', (event) => {
+                    event.preventDefault();
+                    onSubmit();
+                });
             }
-        }        
+        }
+
+        function letsGo(name) {
+            balboa(name);
+            setTimeout(crawl,300);
+            playSound();
+            setTimeout(shareWithFriend,12000);
+        }
+
+        function balboa(name){
+            main.innerHTML = `<h1 style="visibility: hidden;"></h1>`;
+            main.querySelector('h1').textContent = name;
+        }
 
         function crawl() {
             const h1 = document.querySelector('h1');
-            // move to the left the length of screen plus headline width 
-            const scroll = -1*(window.innerWidth+h1.offsetWidth);  
+            // move to the left the length of screen plus headline width
+            const scroll = -1*(window.innerWidth+h1.offsetWidth);
             h1.insertAdjacentHTML('beforebegin',
             `<style>
                 @keyframes crawl-left {
@@ -191,7 +205,7 @@
                 }
             </style>`
             );
-        
+
             h1.style.cssText += `
             animation-name: crawl-left;
             animation-duration: 14s;
@@ -199,32 +213,32 @@
             animation-fill-mode: forwards;
             visibility: visible;
             `;
-        }        
+        }
 
         function playSound() {
             document.querySelector('audio').play();
         }
 
-        function resetForm() {               
-            const touchDevice = ('ontouchstart' in document.documentElement);            
-            document.querySelector('main').innerHTML = `
-            <form class="fade-in" onsubmit="balboa();setTimeout(crawl,300);playSound();setTimeout(shareWithFriend,12000)">
+        function resetForm() {
+            const touchDevice = ('ontouchstart' in document.documentElement);
+            render(`
+            <form class="fade-in">
                 <label for="theNameToShow">What's your name?</label><br>
                 <input type="text" id="theNameToShow" name="theNameToShow" maxlength=26 autofocus autocomplete="off">
-                ${touchDevice ? `<button type="submit">${getPhrase()}</button>` : ``}                
-            </form>`;
+                ${touchDevice ? `<button type="submit">${getPhrase()}</button>` : ``}
+            </form>`, () => letsGo(document.querySelector('input').value || 'BALBOA'));
         }
 
         function getPhrase() {
-            const phrases = 
-            [`I'm ready!`, 
-            `Catch this chicken!`, 
+            const phrases =
+            [`I'm ready!`,
+            `Catch this chicken!`,
             `There is no tomorrow!`,
-            `Over the top!`, 
+            `Over the top!`,
             `You’re gonna eat lightning!`,
             `Ain't you Italian?`,
             `Go the distance!`,
-            `Cut me, Mick!`, 
+            `Cut me, Mick!`,
             `Let's go!`,
             `Everybody can change!`,
             `Keep hittin'!`,
@@ -245,37 +259,53 @@
         function getNameFromURL(){ // ?name=Rocky+Balboa
             const params = new URLSearchParams(window.location.search);
             const nameFromURL = params.get("name") || '';
-            return nameFromURL.slice(0,26);  
-        } 
+            return nameFromURL.slice(0,26);
+        }
 
         function shareWithFriend() {
-            document.querySelector('main').innerHTML = `
-            <form class="fade-in" onsubmit="showShareForm();">
-                <button type="submit" onclick="showShareForm();">Share with a Friend</button>
-                <a href="#" onclick="resetForm();">Start Again</a>
-            </form>`;
+            render(`
+            <form class="fade-in">
+                <button type="submit">Share with a Friend</button>
+                <a href="#">Start Again</a>
+            </form>`, showShareForm);
+            main.querySelector('a').addEventListener('click', (event) => {
+                event.preventDefault();
+                resetForm();
+            });
         }
 
         function showShareForm() {
-            document.querySelector('main').innerHTML = `
-            <form class="fade-in" onsubmit="shareURL();">
+            render(`
+            <form class="fade-in">
                 <p>Enter a friend's name:</p><br>
                 <input type="text" id="theNameToShare" name="theNameToShare" maxlength="26" autofocus="" autocomplete="off"><br>
-                <button id="shareURLButton" type="submit" onclick="shareURL();">Share</button>
-            </form>`;
+                <button id="shareURLButton" type="submit">Share</button>
+            </form>`, shareURL);
         }
 
         async function shareURL() {
-            const shareName = document.querySelector('#theNameToShare');            
-            const urlToShare = window.location.host + window.location.pathname + '?name=' + encodeURI(shareName.value).replace(/%20/g, "+");            
-            document.querySelector('main').innerHTML = `
-            <form class="fade-in" onsubmit="resetForm();">
-                <p id="linktoCopy" style="padding:0 20px; overflow-wrap: anywhere;">Copy this link:<br/>
-                    <textarea rows="2" onclick="this.focus();this.select();this.style.outline='none'">${urlToShare}</textarea>
-                </p>
-                <button style="margin-top: 15px;" type="submit" onclick="resetForm();">Okay</button>
-            </form>`;
+            const shareName = document.querySelector('#theNameToShare').value;
+            const urlToShare = window.location.origin + window.location.pathname + '?name=' + encodeURIComponent(shareName).replace(/%20/g, "+");
 
+            // Native share sheet where there is one (phones); the copy-link screen otherwise, or if it's dismissed
+            if (navigator.share) {
+                try {
+                    await navigator.share({ url: urlToShare });
+                    resetForm();
+                    return;
+                } catch (error) {}
+            }
+
+            render(`
+            <form class="fade-in">
+                <p id="linktoCopy" style="padding:0 20px; overflow-wrap: anywhere;">Copy this link:<br/>
+                    <textarea rows="2" readonly></textarea>
+                </p>
+                <button style="margin-top: 15px;" type="submit">Okay</button>
+            </form>`, resetForm);
+            const textarea = main.querySelector('textarea');
+            textarea.value = urlToShare;
+            textarea.addEventListener('click', () => textarea.select());
         }
     </script>
 </body>
